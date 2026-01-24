@@ -23,8 +23,11 @@ sudo apt full-upgrade
 
 Hailo関連のすべてのソフトウェアをインストールします。
 
+**重要**: AI HAT+ 2（Hailo-10H）の場合、`hailo-h10-all`を使用します。
+
 ```bash
-sudo apt install hailo-all
+sudo apt install dkms
+sudo apt install hailo-h10-all
 ```
 
 このコマンドで以下がインストールされます:

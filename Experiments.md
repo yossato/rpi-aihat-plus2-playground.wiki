@@ -38,25 +38,77 @@
 
 ## 実験履歴
 
-### [2026-01-24] 初期セットアップ
+### [2026-01-24] ハードウェアセットアップ開始
 
-**目的**: AI HAT+ 2のハードウェア取り付けとソフトウェア環境構築
+**目的**: AI HAT+ 2のハードウェア取り付けと初期起動
+
+**環境**:
+- ハードウェア: Raspberry Pi 5 + AI HAT+ 2
+- OS: Raspberry Pi OS Trixie (Debian 13, 64-bit)
+- セットアップツール: Raspberry Pi Imager
+
+**手順**:
+1. Raspberry Pi ImagerでOSをSDカードに書き込み
+   - 新しいImagerでは事前設定が充実している
+   - Wi-Fiスポットの情報を事前設定可能
+   - Raspberry Pi Connectの設定も事前に可能
+2. SDカードをRaspberry Piに挿入
+3. AI HAT+ 2を取り付け
+4. 電源投入
+
+**結果**:
+- セットアップ状況: 初期起動成功
+- Wi-Fi接続: 成功（事前設定により自動接続）
+- Raspberry Pi Connect: いきなりリモートで画面接続できた
+- キーボードやディスプレイ不要: ブラウザからリモート接続のみで完結
+
+**観察事項**:
+- Raspberry Pi Imagerの進化により、セットアップが大幅に簡素化された
+- 以前は必要だったSDカード内の設定ファイル（`wpa_supplicant.conf`など）の手動編集が不要に
+- Raspberry Pi Connectにより、キーボードやモニターを接続せずにセットアップ可能
+- ブラウザにつなげる端末があれば、完全にリモートで作業できる
+
+![リモートデスクトップ](image.png)
+
+![ブラウザ越しのターミナル接続](image-1.png)
+
+**参考資料**:
+- [Raspberry Pi AI HAT+ Documentation](https://www.raspberrypi.com/documentation/accessories/ai-hat-plus.html) - 組み立て図と詳細な手順が掲載されている
+
+---
+
+### [2026-01-24] ソフトウェアインストール
+
+**目的**: Hailo関連ソフトウェアのインストール
 
 **環境**:
 - ハードウェア: Raspberry Pi 5 + AI HAT+ 2
 - OS: Raspberry Pi OS Trixie (Debian 13, 64-bit)
 
 **手順**:
-1. [Hardware Setup](Hardware-Setup)に従ってハードウェアを取り付け
-2. [Software Installation](Software-Installation)に従ってソフトウェアをインストール
-3. デバイス認識の確認: `hailortcli fw-control identify`
+1. sudoのパスワード設定を修正
+   - `sudo apt update`実行時にパスワード要求されなかった
+   - `010_pi-nopasswd`の記述を修正
+2. 公式ドキュメントに従いソフトウェアをインストール
+   ```bash
+   sudo apt install dkms
+   sudo apt install hailo-h10-all
+   ```
 
 **結果**:
-- セットアップ状況: (完了/未完了)
-- デバイス認識: (成功/失敗)
+- dkmsインストール: 成功
+- hailo-h10-allインストール: 成功
+- ファームウェアバージョン確認: ファームウェアのバージョンなどが正常に表示された
 
-**問題点・改善点**:
-- (記入してください)
+**次のステップ**:
+- Raspberry Pi Cameraを探して接続し、サンプルアプリケーションを試す予定
+- カメラを使った物体検出デモなどを実行可能
+
+**注意点**:
+- AI HAT+ 2（Hailo-10H）の場合、`hailo-all`ではなく`hailo-h10-all`を使用する
+
+**参考資料**:
+- [Raspberry Pi AI Documentation](https://www.raspberrypi.com/documentation/computers/ai.html) - 公式インストール手順と詳細情報
 
 ---
 
@@ -134,13 +186,18 @@
 
 実験を通じて得られた知見やTipsを記録します。
 
+### セットアップの効率化
+
+- **Raspberry Pi Imagerの事前設定機能を活用する**: 最新のImagerでは、Wi-Fi情報やRaspberry Pi Connectの設定を書き込み時に設定できる。これにより、SDカード内の設定ファイルを手動で編集する必要がなくなった
+- **Raspberry Pi Connectでヘッドレスセットアップ**: キーボードやディスプレイを接続せずに、ブラウザからリモートで完全にセットアップ可能。物理的な周辺機器が不要になり、作業環境の制約が大幅に減った
+
 ### パフォーマンス最適化
 
 - (記入してください)
 
 ### トラブルシューティング
 
-- (記入してください)
+- **sudoのパスワード設定**: 初期セットアップ後、`sudo`コマンド実行時にパスワードが要求されない場合は、`/etc/sudoers.d/010_pi-nopasswd`の設定を確認・修正する
 
 ### モデル選択
 
@@ -148,12 +205,14 @@
 
 ## 今後の実験予定
 
+- [ ] Raspberry Pi Cameraを接続して基本的な物体検出デモを実行
+- [ ] rpicam-helloでの動作確認
+- [ ] 各種サンプルアプリケーションの実行
 - [ ] LLM（Qwen2）の実行
 - [ ] Whisper音声認識の実行
 - [ ] VLM（視覚言語モデル）の実行
 - [ ] カスタムYOLOモデルの変換と実行
 - [ ] Frigate NVRとの統合
-- [ ] (追加してください)
 
 ## 参考資料
 
