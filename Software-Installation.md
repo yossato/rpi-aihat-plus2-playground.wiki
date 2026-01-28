@@ -71,24 +71,101 @@ rpicam-hello -t 0 --post-process-file /usr/share/hailo-models/object_detection.j
 
 ### hailo-ollamaのインストール（LLM機能用）
 
-LLM（大規模言語モデル）機能を使用する場合は、Hailo Developer Zone（要登録）からhailo-ollamaをダウンロードしてインストールします。
+LLM（大規模言語モデル）機能を使用する場合、Hailo Ollamaサーバーをインストールします。
 
-1. [Hailo Developer Zone](https://hailo.ai/developer-zone/)にアクセスして登録
-2. hailo-ollamaをダウンロード
-3. インストール手順に従ってセットアップ
+詳細な手順は公式ドキュメントを参照してください:
+[Raspberry Pi AI Documentation - LLM](https://www.raspberrypi.com/documentation/computers/ai.html#step1-llm)
+
+#### Step 1. Hailo Ollama サーバーのインストール
+
+Hailo Model Zoo GenAI Debian パッケージ（バージョン5.1.1）をダウンロードしてインストールします:
+
+```bash
+sudo dpkg -i hailo_gen_ai_model_zoo_5.1.1_arm64.deb
+```
+
+#### Step 2. Hailo Ollama サーバーの起動とLLMの実行
+
+サーバーを起動してLLMを実行します:
+
+```bash
+# Hailo Ollamaサーバーを起動
+hailo-ollama
+
+# 別のターミナルで利用可能なLLMのリストを取得
+curl --silent http://localhost:8000/hailo/v1/list
+
+# モデルのダウンロード（例: qwen2:1.5b）
+curl --silent http://localhost:8000/api/pull \
+     -H 'Content-Type: application/json' \
+     -d '{ "model": "qwen2:1.5b", "stream" : true }'
+
+# LLMにクエリを送信
+curl --silent http://localhost:8000/api/chat \
+     -H 'Content-Type: application/json' \
+     -d '{"model": "qwen2:1.5b", "messages": [{"role": "user", "content": "Translate to French: The cat is on the table."}]}'
+```
+
+### Dockerのインストール（Open WebUI用）
+
+Open WebUIを使用する場合のみ必要です。詳細な手順は[Docker公式ドキュメント](https://docs.docker.com/engine/install/debian/)を参照してください。
+
+```bash
+# 既存のDockerパッケージを削除
+sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-doc podman-docker containerd runc | cut -f1)
+
+# Dockerの公式GPGキーを追加
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# リポジトリをAptソースに追加
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+
+# Dockerのインストールと起動
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl start docker
+
+# Dockerグループの作成とユーザー追加
+sudo groupadd docker
+sudo usermod -aG docker $USER
+newgrp docker
+
+# 動作確認
+docker run hello-world
+```
 
 ### Open WebUIのインストール（ブラウザベースUI用）
 
-Open WebUIをDockerで導入すると、ブラウザから`http://localhost:8080`でLLMにアクセスできます。
+Open WebUIをDockerで導入すると、ブラウザから`http://127.0.0.1:8080`でLLMにアクセスできます。
 
 ```bash
-# Dockerのインストール（必要な場合）
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
+# Open WebUIイメージのダウンロード
+docker pull ghcr.io/open-webui/open-webui:main
 
-# Open WebUIの起動
-docker run -d -p 8080:8080 --name open-webui ghcr.io/open-webui/open-webui:main
+# hailo-ollamaが起動していることを確認してから、Open WebUIコンテナを起動
+docker run -d -e OLLAMA_BASE_URL=http://127.0.0.1:8000 \
+  -v open-webui:/app/backend/data \
+  --name open-webui \
+  --network=host \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+
+# コンテナの起動を監視（初期化に最大1分かかる）
+docker logs open-webui -f
 ```
+
+ブラウザで`http://127.0.0.1:8080`にアクセスして、チャットインターフェースを使用できます。
 
 ## 開発環境のセットアップ
 
