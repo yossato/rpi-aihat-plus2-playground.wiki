@@ -70,8 +70,6 @@
 
 ![リモートデスクトップ](image.png)
 
-![ブラウザ越しのターミナル接続](image-1.png)
-
 **参考資料**:
 - [Raspberry Pi AI HAT+ Documentation](https://www.raspberrypi.com/documentation/accessories/ai-hat-plus.html) - 組み立て図と詳細な手順が掲載されている
 
@@ -194,6 +192,78 @@
 
 ---
 
+### [2026-01-27] Raspberry Pi Cameraとカメラ物体検出デモの実行
+
+**目的**: Raspberry Pi Cameraを使ったリアルタイム物体検出を試す
+
+**環境**:
+- ハードウェア: Raspberry Pi 5 + AI HAT+ 2
+- カメラ: Raspberry Pi Camera (OV5647)
+- OS: Raspberry Pi OS Trixie (Debian 13, 64-bit)
+- 使用モデル: YOLOv8m (Hailo-10H用)
+
+**手順**:
+1. Raspberry Pi Cameraを接続
+2. `rpicam-hello`でカメラ動作確認
+3. YOLOv6での物体検出を試みる（エラー発生）
+4. YOLOv8での物体検出に切り替え
+
+**結果**:
+- カメラ認識: 成功
+- YOLOv6での物体検出: 失敗（HEFファイルなし）
+- YOLOv8での物体検出: **成功**
+- パフォーマンス: 30 FPS で安定動作
+
+![alt text](image-3.png)
+
+**トラブルシューティング**:
+
+**問題1: YOLOv6で「Unable to use a suitable HEF file」エラー**
+```bash
+rpicam-hello -t 0 --post-process-file /usr/share/rpi-camera-assets/hailo_yolov6_inference.json
+# エラー: Unable to use a suitable HEF file. HailoRT not ready!
+```
+
+**原因**:
+- YOLOv6のJSON設定ファイルにHailo-10H用の設定がない
+- `/usr/share/hailo-models/`に`yolov6n_h10.hef`が存在しない（Hailo-8/8L用のみ）
+- AI HAT+ 2（Hailo-10H）では使用不可
+
+**解決策**:
+YOLOv8に切り替え:
+```bash
+rpicam-hello -t 0 --post-process-file /usr/share/rpi-camera-assets/hailo_yolov8_inference.json
+```
+
+**観察事項**:
+- YOLOv8m（`yolov8m_h10.hef`）はHailo-10H用のモデルが正しく提供されている
+- 30 FPSで安定して物体検出が動作
+- リアルタイムで検出結果がカメラ映像にオーバーレイ表示される
+- CPUをほとんど使わず、AI HAT+ 2のアクセラレータで処理されている
+
+**利用可能なHailo-10H用モデル**:
+確認したところ、以下のモデルが使用可能:
+- `yolov8m_h10.hef` - YOLOv8m 物体検出 ✅
+- `yolov8m_pose_h10.hef` - YOLOv8m 姿勢推定
+- `yolov8s_pose_h10.hef` - YOLOv8s 姿勢推定
+- `yolov11m_h10.hef` - YOLOv11m 物体検出
+- `yolov5n_seg_h10.hef` - YOLOv5n セグメンテーション
+- `resnet_v1_50_h10.hef` - ResNet 画像分類
+
+**推奨コマンド**:
+```bash
+# YOLOv8で物体検出（推奨）
+rpicam-hello -t 0 --post-process-file /usr/share/rpi-camera-assets/hailo_yolov8_inference.json
+
+# YOLOv8で姿勢推定
+rpicam-hello -t 0 --post-process-file /usr/share/rpi-camera-assets/hailo_yolov8_pose.json
+```
+
+**参考資料**:
+- [Raspberry Pi AI Documentation](https://www.raspberrypi.com/documentation/computers/ai.html)
+
+---
+
 ### [YYYY-MM-DD] hailo-appsサブモジュールの追加
 
 **目的**: hailo-appsをサブモジュールとして追加し、リポジトリ構成を整える
@@ -281,18 +351,24 @@
 ### トラブルシューティング
 
 - **sudoのパスワード設定**: 初期セットアップ後、`sudo`コマンド実行時にパスワードが要求されない場合は、`/etc/sudoers.d/010_pi-nopasswd`の設定を確認・修正する
+- **YOLOv6で「HEFファイルがない」エラー**: AI HAT+ 2（Hailo-10H）ではYOLOv6のHEFファイルが提供されていない。代わりにYOLOv8またはYOLOv11を使用する
+- **Hailo-10H用モデルの確認**: `/usr/share/hailo-models/`ディレクトリで`*_h10.hef`ファイルを確認し、対応するモデルを使用する
 
 ### モデル選択
 
 - **LLMモデルのサイズと性能**: AI HAT+ 2では1〜1.5Bパラメータのモデルが快適に動作する。Qwen2:1.5bは簡単な質疑応答には十分だが、複雑な推論には制約がある。用途に応じて適切なモデルを選択することが重要
+- **物体検出モデルの選択**: AI HAT+ 2（Hailo-10H）では、YOLOv8/YOLOv11が推奨。YOLOv6は旧世代（Hailo-8/8L）用のモデルしかなく使用できない。利用可能なモデルは`ls /usr/share/hailo-models/*_h10.hef`で確認できる
 
 ## 今後の実験予定
 
-- [ ] Raspberry Pi Cameraを接続して基本的な物体検出デモを実行
-- [ ] rpicam-helloでの動作確認
-- [ ] 各種サンプルアプリケーションの実行
+- [x] Raspberry Pi Cameraを接続して基本的な物体検出デモを実行 - 完了（2026-01-27）
+- [x] rpicam-helloでの動作確認 - 完了（2026-01-27）
 - [x] LLM（Qwen2:1.5b）の実行 - 完了（2026-01-25）
 - [x] Open WebUIでのブラウザベースLLM操作 - 完了（2026-01-25）
+- [ ] YOLOv8姿勢推定のテスト
+- [ ] YOLOv11物体検出のテスト
+- [ ] セグメンテーションモデルのテスト
+- [ ] 各種サンプルアプリケーションの実行
 - [ ] 他のLLMモデル（Llama3.2、DeepSeek-R1など）の実行
 - [ ] Whisper音声認識の実行
 - [ ] VLM（視覚言語モデル）の実行
